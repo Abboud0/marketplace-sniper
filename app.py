@@ -2,6 +2,8 @@
 import os, re
 from datetime import datetime
 from urllib.parse import urlparse
+from dotenv import load_dotenv
+load_dotenv()
 
 # third party libs
 import feedparser           # reads RSS feeds
@@ -79,8 +81,31 @@ def index():
 
 @app.post("/run/craigslist/<int:search_id>")
 def run_craigslist(search_id):
-    # Optional: you could verify s.enabled before running
-    run_craigslist_job_for_search(search_id=search_id, max_items_per_url=30)
+    """
+    Trigger the Craigslist job for a single saved search.
+    - POST-only to avoid accidental runs by URL clicks.
+    - Shows a flash message and returns to the Saved Searches page.
+    """
+    # quick existence check so we can give a nice message if missing
+    db = SessionLocal()
+    try:
+        s = db.get(Search, search_id)
+        if not s:
+            flash(f"Search #{search_id} not found.", "warning")
+            return redirect(url_for(searches_page))
+    finally:
+        db.close()
+        
+    try:
+        # run the job, it reads s.rss_urls (normal CL search URLs)
+        # scrapes HTML, de-dupes by link, and saves new listings.
+        run_craigslist_job_for_search(search_id=search_id, max_items_per_url=30)
+        flash(f"Craigslist run started for search #{search_id}. Check your Listings page.", "success")
+    except Exception as e:
+        # logged for debugging; user sees a friendly message
+        app.logger.exception("Craigslist run failed")
+        flash(f"Craigslist run failed: {e}", "danger")
+        
     return redirect(url_for("searches_page"))
 
 @app.route("/searches")
@@ -215,6 +240,7 @@ def listings_page():
         return render_template("listings.html", items=items)
     finally:
         session.close() # close the DB session
+        
         
 def _rss_autofix_all(raw:str) -> str:
     """

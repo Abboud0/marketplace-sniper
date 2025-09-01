@@ -21,16 +21,60 @@ from scrapers.craigslist import scrape_craigslist_search
 DISCORD_WEBHOOK = os.getenv("DISCORD_WEBHOOK", "")
 
 
-def _notify_discord(listing: Listing) -> None:
-    """Optional: Discord alert for new listings."""
-    if not DISCORD_WEBHOOK:
-        return
-    price = listing.price or "N/A"
-    msg = f"**{listing.title or '(no title)'}**\n{price} • {listing.location or '—'}\n{listing.link}"
+# jobs/craigslist_job.py
+import os, requests
+from datetime import datetime, timezone
+
+DISCORD_WEBHOOK = os.getenv("DISCORD_WEBHOOK", "")
+
+def _fmt_price(p):
+    # your DB stores price as string; try to format nicely
+    if not p: return "N/A"
     try:
-        requests.post(DISCORD_WEBHOOK, json={"content": msg}, timeout=8)
+        n = int(str(p).replace(",", "").strip("$ "))
+        return f"${n:,}"
     except Exception:
-        pass  # don’t crash the job on webhook failure
+        return str(p)
+
+def _notify_discord(listing):
+    if not DISCORD_WEBHOOK:
+        print("[Discord] Skipped: webhook not set"); return
+
+    url  = listing.link
+    name = (listing.title or "(no title)").strip()
+    price = _fmt_price(listing.price)
+    loc = listing.location or "—"
+    posted = (listing.posted_at or datetime.now(timezone.utc)).isoformat()
+
+    # Content text still useful for mobile notifications
+    content = f"**{name}**\n{price} • {loc}\n{url}"
+
+    # Optional embed (nicer formatting in channel)
+    embed = {
+        "title": name,
+        "url": url,
+        "color": 0x2E7D32,  # green-ish (optional)
+        "fields": [
+            {"name": "Price", "value": price, "inline": True},
+            {"name": "Location", "value": loc, "inline": True},
+        ],
+        "timestamp": posted,  # shows small timestamp on the right
+        "footer": {"text": "Marketplace Sniper • craigslist"},
+    }
+
+    try:
+        r = requests.post(
+            DISCORD_WEBHOOK,
+            json={"content": content, "embeds": [embed]},
+            timeout=10
+        )
+        if r.status_code not in (200, 204):
+            print(f"[Discord] Failed: {r.status_code} {r.text[:200]}")
+        else:
+            print("[Discord] Sent")
+    except Exception as e:
+        print(f"[Discord] Exception: {e}")
+
 
 
 def _is_craigslist_search_url(url: str) -> bool:
