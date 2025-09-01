@@ -1,0 +1,46 @@
+{% extends "base.html" %} 
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between">
+  <h1 class="h4 m-0">Recent Listings</h1>
+  <!-- you can add filters here later -->
+</div>
+
+{% if items %}
+  <!-- Responsive, styled table -->
+  <div class="table-responsive mt-3">
+    <table class="table table-striped table-bordered align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Title</th>
+          <th>Price</th>
+          <th>Location</th>
+          <th>Source</th>
+          <th>First Seen</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for x in items %}
+        <tr>
+          <td>
+            <!-- clickable title opens marketplace link -->
+            <a href="{{ x.link }}" target="_blank" rel="noopener" class="fw-semibold">
+              {{ x.title }}
+            </a>
+          </td>
+          <td>{{ x.price or '-' }}</td>
+          <td>{{ x.location or '-' }}</td>
+          <td><span class="text-muted">{{ x.source }}</span></td>
+          <td>{{ x.posted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-secondary mt-3">
+    No listings yet. Add a search with a valid RSS and wait for a check.
+  </div>
+{% endif %}
+
+{% endblock %}

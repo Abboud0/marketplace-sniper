@@ -1,0 +1,8 @@
+﻿Flask>=2.3
+SQLAlchemy>=2.0
+requests>=2.32
+beautifulsoup4>=4.12
+lxml>=5.2
+python-dotenv>=1.0
+APScheduler>=3.10
+git add .gitignore .env.example README.md requirements.txt

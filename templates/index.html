@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Page title -->
+<div class="d-flex align-items-center justify-content-between">
+  <h1 class="h3 m-0">Dashboard</h1>
+  <div>
+    <a href="{{ url_for('searches_page') }}" class="btn btn-sm btn-outline-secondary">Searches</a>
+    <a href="{{ url_for('listings_page') }}" class="btn btn-sm btn-primary">Recent Listings</a>
+  </div>
+</div>
+
+<!-- Small stat cards -->
+<div class="row g-3 mt-2">
+  <div class="col-sm-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="text-muted">Saved Searches</div>
+        <div class="fs-3 fw-semibold">{{ search_count }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="text-muted">Stored Listings</div>
+        <div class="fs-3 fw-semibold">{{ listing_count }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

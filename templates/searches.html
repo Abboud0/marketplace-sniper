@@ -1,0 +1,68 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between">
+  <h1 class="h4 m-0">Saved Searches</h1>
+  <a href="{{ url_for('new_search') }}" class="btn btn-primary">+ New Search</a>
+</div>
+
+{% if searches %}
+  <!-- Styled table -->
+  <div class="table-responsive mt-3">
+    <table class="table table-striped table-bordered align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Name</th>
+          <th>Keywords</th>
+          <th>Block Words</th>
+          <th>Enabled</th>
+          <th style="width: 220px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in searches %}
+        <tr>
+          <td class="fw-semibold">{{ s.name }}</td>
+          <td>{{ s.keywords or '-' }}</td>
+          <td>{{ s.block_words or '-' }}</td>
+          <td>
+            <span class="badge {{ 'bg-success' if s.enabled else 'bg-secondary' }}">
+              {{ 'Yes' if s.enabled else 'No' }}
+            </span>
+          </td>
+          <td>
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('edit_search', search_id=s.id) }}">Edit</a>
+
+  <!-- NEW: Run Now (POST) -->
+  <form action="{{ url_for('run_craigslist', search_id=s.id) }}" method="post" class="d-inline">
+    <button class="btn btn-sm btn-outline-success" type="submit">Run</button>
+  </form>
+
+  <!-- Toggle Enabled--> 
+  <form action="{{ url_for('toggle_search', search_id=s.id) }}" method="post" class="d-inline">
+    <button class="btn btn-sm btn-outline-warning" type="submit">
+      {{ 'Disable' if s.enabled else 'Enable' }}
+    </button>
+  </form>
+
+  <!-- Delete-->
+  <form action="{{ url_for('delete_search', search_id=s.id) }}" method="post" class="d-inline"
+        onsubmit="return confirm('Delete this search? This will not delete existing listings.')">
+    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+  </form>
+</td>
+
+          
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-secondary mt-3">
+    No searches saved yet. Click <strong>+ New Search</strong> to add one.
+  </div>
+{% endif %}
+
+{% endblock %}

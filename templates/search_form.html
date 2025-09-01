@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h1 class="h4">{{ 'Edit Search' if search else 'New Search' }}</h1>
+
+<form method="post" class="mt-3" onsubmit="normalizeUrls()">
+  <div class="mb-3">
+    <label class="form-label">Name</label>
+    <input type="text" name="name" class="form-control" required
+           value="{{ search.name if search else '' }}">
+  </div>
+
+  <!-- CHANGED: label + helper now say 'Search URLs', not 'RSS URLs' -->
+  <div class="mb-3">
+    <label class="form-label">Search URLs (comma-separated)</label>
+    <textarea name="rss_urls" id="rss_urls" rows="3" class="form-control" required>{{ search.rss_urls if search else '' }}</textarea>
+    <div class="form-text">
+      Paste <strong>normal Craigslist search links</strong> (from your browser bar after applying filters),
+      e.g. <code>https://jacksonville.craigslist.org/search/vgm?query=xbox&min_price=50&max_price=300&hasPic=1&bundleDuplicates=1&srchType=T&purveyor=owner</code>.
+      Multiple URLs allowed, separated by commas.
+      <!-- We keep the field name "rss_urls" to avoid any DB migration. -->
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Keywords (optional)</label>
+    <input type="text" name="keywords" class="form-control"
+           value="{{ search.keywords if search else '' }}">
+    <div class="form-text">
+      Comma-separated words you want to match (case-insensitive). Your backend can filter/score using these.
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Block Words (optional)</label>
+    <input type="text" name="block_words" class="form-control"
+           value="{{ search.block_words if search else '' }}">
+    <div class="form-text">
+      Comma-separated words to ignore (e.g., <em>broken, parts, no power</em>).
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary">{{ 'Save Changes' if search else 'Save Search' }}</button>
+    <a href="{{ url_for('searches_page') }}" class="btn btn-outline-secondary">Cancel</a>
+  </div>
+</form>
+
+<!-- Small helper script: strips old &format=rss from pasted URLs on submit -->
+<script>
+function normalizeUrls() {
+  const ta = document.getElementById('rss_urls');
+  if (!ta) return;
+  const raw = ta.value || '';
+  const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+  const cleaned = parts.map(u => {
+    try {
+      const url = new URL(u);
+      if (url.searchParams.get('format') && url.searchParams.get('format').toLowerCase() === 'rss') {
+        url.searchParams.delete('format'); // remove the dead RSS param
+      }
+      return url.toString();
+    } catch (e) {
+      return u; // if it's not a valid URL, leave it untouched
+    }
+  });
+  ta.value = cleaned.join(', ');
+}
+</script>
+
+{% endblock %}
